@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Samarth AI - Counsellor Console: Referred personnel, triage, trends, private notes">
+    <meta name="theme-color" content="#0B132B">
+    <title>Samarth AI — Counsellor Console</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            900: '#0B132B',
+                            800: '#1C2541',
+                            700: '#3A506B',
+                            600: '#4A607A'
+                        },
+                        saffron: {
+                            500: '#F97316',
+                            600: '#EA580C',
+                            700: '#C2410C'
+                        },
+                        emeraldCustom: {
+                            500: '#16A34A',
+                            600: '#15803D',
+                            700: '#166534'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0B132B;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Fixed Fullscreen 3D SAMARTH Matrix Canvas Background */
+        #samarth-3d-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: auto;
+            background-color: #0B132B;
+        }
+
+        /* Glassmorphism containers */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-sidebar {
+            background: rgba(11, 19, 43, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-header {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(11, 19, 43, 0.5); }
+        ::-webkit-scrollbar-thumb { background: #3A506B; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F97316; }
+
+        /* Animations */
+        @keyframes tabFadeIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-tab-entry { animation: tabFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        /* Interactive Card Transitions */
+        .interactive-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .interactive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -6px rgba(249, 115, 22, 0.2);
+            border-color: rgba(249, 115, 22, 0.5);
+        }
+
+        /* Toast Styles */
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.25rem;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            min-width: 280px;
+            max-width: 400px;
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-success { border-left: 4px solid #16A34A; }
+        .toast-error { border-left: 4px solid #EF4444; }
+        .toast-warning { border-left: 4px solid #F59E0B; }
+        .toast-info { border-left: 4px solid #F97316; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 1010;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            max-width: 900px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col md:flex-row relative">
+
+    <!-- 3D SAMARTH Matrix Interactive Background Canvas -->
+    <canvas id="samarth-3d-bg"></canvas>
+
+    <!-- UI Workspace Container -->
+    <div class="relative z-10 w-full min-h-screen flex flex-col md:flex-row pointer-events-none">
+
+        <!-- Mobile Navigation Toggle Bar -->
+        <div class="md:hidden glass-header p-4 flex justify-between items-center sticky top-0 z-50 pointer-events-auto">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-saffron-600 via-amber-500 to-emeraldCustom-600 flex items-center justify-center shadow-lg">
+                    <i class="fa-solid font-bold text-white text-lg">S</i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white tracking-wide">SAMARTH</h1>
+                    <p class="text-[10px] text-slate-400 font-mono">COUNSELLOR CONSOLE</p>
+                </div>
+            </div>
+            <button id="mobile-menu-btn" onclick="toggleMobileSidebar()" class="p-2 text-slate-300 hover:text-white focus:outline-none">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Side Navigation -->
+        <aside id="sidebar" class="w-full md:w-72 glass-sidebar flex flex-col justify-between hidden md:flex shrink-0 min-h-screen z-40 transition-all duration-300 pointer-events-auto">
+            <div class="p-5 hide-scrollbar overflow-y-auto max-h-[calc(100vh-120px)]">
+                <!-- App Header -->
+                <div class="flex items-center space-x-3 mb-8 pb-4 border-b border-slate-700/60">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-emeraldCustom-600 via-slate-100 to-saffron-600 p-[2px] shadow-xl animate-float">
+                        <div class="w-full h-full bg-navy-900 rounded-[10px] flex items-center justify-center">
+                            <i class="fa-solid fa-user-doctor text-emeraldCustom-500 text-xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="font-extrabold text-xl text-white tracking-wider">SAMARTH</h1>
+                        </div>
+                        <p class="text-xs text-slate-400">Counsellor Console</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="space-y-6">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 px-3 mb-2">Counselling</p>
+                        <div class="space-y-1">
+                            <button onclick="switchTab('cases')" id="nav-cases" class="nav-btn active w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 bg-emeraldCustom-500/10 text-emerald-400 border border-emerald-500/30 shadow-sm">
+                                <div class="flex items-center space-x-3">
+                                    <i class="fa-solid fa-users text-base w-5 text-center"></i>
+                                    <span>Referred Cases</span>
+                                </div>
+                                <span class="text-[10px] bg-saffron-500/20 text-saffron-400 px-2 py-0.5 rounded-full font-mono font-semibold flex items-center space-x-1">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-saffron-400 animate-pulse"></span>
+                                    <span>Triage</span>
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Profile Footer Card -->
+            <div class="p-4 border-t border-slate-700/60 bg-navy-900/60">
+                <div class="flex items-center space-x-3 p-2 bg-navy-800/80 rounded-xl border border-slate-700/50">
+                    <div class="relative">
+                        <div id="sidebar-profile-initial" class="w-10 h-10 rounded-lg bg-gradient-to-tr from-emeraldCustom-500 to-saffron-600 flex items-center justify-center font-bold text-white shadow-md">
+                            DR
+                        </div>
+                        <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-navy-800 rounded-full animate-pulse"></span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="sidebar-profile-name" class="text-sm font-semibold text-white truncate">Dr. A. Sharma</p>
+                        <p id="sidebar-profile-service-id" class="text-[11px] text-slate-400 font-mono truncate">Clinical Neuro-Psychiatrist • AMC</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden" onclick="toggleMobileSidebar()" aria-hidden="true"></div>
+
+        <!-- Main Content Workspace -->
+        <main class="flex-1 flex flex-col min-h-screen overflow-y-auto pointer-events-auto">
+
+            <!-- Dynamic Header Bar -->
+            <header class="glass-header px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sticky top-0 z-30">
+                <div>
+                    <h2 id="page-title" class="text-xl font-bold text-white flex items-center gap-2">
+                        <span>Counsellor Console</span>
+                        <span class="text-xs bg-emeraldCustom-500/20 text-emerald-400 border border-emeraldCustom-500/30 px-2 py-0.5 rounded-md font-mono">All Data Simulated</span>
+                    </h2>
+                    <p id="page-subtitle" class="text-xs text-slate-400">Opt-in referred personnel only • Command never sees individual data</p>
+                </div>
+
+                <div class="flex items-center space-x-3 self-end sm:self-auto">
+                    <div id="global-sync-badge" class="flex items-center space-x-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-lg text-xs">
+                        <span id="sync-indicator-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-slate-300 font-medium" id="sync-status-text">Counsellor Portal Active</span>
+                    </div>
+                    <button onclick="openDevBridgeModal()" class="text-xs text-slate-400 hover:text-emeraldCustom-400 bg-navy-900 border border-slate-700 hover:border-emeraldCustom-500/40 px-2.5 py-1.5 rounded-lg transition-all flex items-center space-x-1.5">
+                        <i class="fa-solid fa-code text-emeraldCustom-500"></i>
+                        <span class="hidden md:inline">API Specs</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Content Area -->
+            <div id="view-cases" class="p-4 sm:p-6 space-y-6 flex-1">
+
+                <!-- Triage Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" role="list" aria-label="Triage summary" id="triage-summary">
+                    <article class="glass-panel border border-emerald-500/30 rounded-xl p-5 interactive-card shadow-xl" role="listitem">
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                                <i class="fa-solid fa-circle-check text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Steady</p>
+                                <p class="text-sm font-semibold text-emerald-300">Physiological trends normal</p>
+                            </div>
+                        </div>
+                        <div class="stat-value text-3xl font-extrabold text-white" id="triage-steady">0</div>
+                        <div class="text-xs text-slate-400 mt-1">Personnel</div>
+                    </article>
+                    <article class="glass-panel border border-saffron-500/30 rounded-xl p-5 interactive-card shadow-xl" role="listitem">
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-saffron-500/20 text-saffron-400 flex items-center justify-center">
+                                <i class="fa-solid fa-eye text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Watch</p>
+                                <p class="text-sm font-semibold text-saffron-300">Elevated indicators</p>
+                            </div>
+                        </div>
+                        <div class="stat-value text-3xl font-extrabold text-white" id="triage-watch">0</div>
+                        <div class="text-xs text-slate-400 mt-1">Personnel</div>
+                    </article>
+                    <article class="glass-panel border border-rose-500/30 rounded-xl p-5 interactive-card shadow-xl" role="listitem">
+                        <div class="flex items-center space-x-3 mb-3">
+                            <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Needs Support</p>
+                                <p class="text-sm font-semibold text-rose-300">Multiple elevated indicators</p>
+                            </div>
+                        </div>
+                        <div class="stat-value text-3xl font-extrabold text-white" id="triage-support">0</div>
+                        <div class="text-xs text-slate-400 mt-1">Personnel</div>
+                    </article>
+                </div>
+
+                <!-- Cases List -->
+                <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5 border-b border-slate-700/60 pb-5">
+                        <div>
+                            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-users text-emeraldCustom-500"></i>
+                                Referred Personnel
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-1">Only personnel who have opted in to share data with counsellors are shown.</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-700/80 text-slate-400 font-medium uppercase text-[10px] tracking-wider">
+                                    <th class="pb-3">Personnel</th>
+                                    <th class="pb-3">Unit</th>
+                                    <th class="pb-3">Distress Band</th>
+                                    <th class="pb-3">Trend</th>
+                                    <th class="pb-3">Last Assessment</th>
+                                    <th class="pb-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cases-body" class="divide-y divide-slate-700/40">
+                                <tr><td colspan="6" class="py-8 text-center text-slate-400">No referred personnel with consent yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Case Detail Modal -->
+    <div id="case-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="case-modal-title">
+        <div class="modal-content max-w-4xl">
+            <div class="flex justify-between items-start gap-3 border-b border-slate-700 pb-4 mb-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="detail-modal-band" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Steady</span>
+                        <span id="detail-modal-sync" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">synced</span>
+                    </div>
+                    <h3 id="case-modal-title" class="font-bold text-white text-lg">Case Detail</h3>
+                    <p id="detail-modal-meta" class="text-xs text-slate-400 font-mono"></p>
+                </div>
+                <button onclick="closeModal('case-detail-modal')" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div id="case-modal-body" class="space-y-6"></div>
+        </div>
+    </div>
+
+    <!-- Dev Bridge Specs Modal -->
+    <div id="dev-bridge-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dev-bridge-title">
+        <div class="modal-content max-w-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="dev-bridge-title" class="font-bold text-white text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-code text-emeraldCustom-500"></i>
+                    <span>Counsellor API Specification</span>
+                </h3>
+                <button onclick="closeModal('dev-bridge-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <pre class="bg-navy-950 p-4 rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto">{
+  "endpoint": "/api/counsellor/cases",
+  "method": "GET",
+  "auth": "Bearer <token>",
+  "response": {
+    "cases": [
+      {
+        "id": "case_001",
+        "displayName": "Personnel #A7K9",
+        "unit": "12 INF DIV",
+        "distressBand": "watch",
+        "lastAssessment": "2025-12-18",
+        "trend": "stable",
+        "consentGiven": true,
+        "notes": "Referred by self. Good engagement."
+      }
+    ]
+  }
+}</pre>
+            <div class="text-right mt-4">
+                <button onclick="closeModal('dev-bridge-modal')" class="px-4 py-2 rounded-lg bg-emeraldCustom-500 hover:bg-emeraldCustom-600 text-white text-sm font-semibold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

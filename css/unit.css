@@ -1,0 +1,204 @@
+/* ==========================================================================
+   Samarth AI - Unit Dashboard Styles
+   ========================================================================== */
+
+.unit-main {
+  padding-top: 64px;
+  min-height: 100vh;
+  background: var(--color-bg-primary);
+  padding: var(--space-6) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .unit-main {
+    padding: var(--space-8) var(--space-6);
+  }
+}
+
+.view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.view-header h1 {
+  font-size: var(--text-3xl);
+  margin: 0;
+}
+
+.view-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.simulated-badge {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.privacy-notice {
+  font-size: var(--text-xs);
+  color: var(--color-saffron-500);
+  font-weight: var(--font-medium);
+}
+
+/* Metrics Grid */
+#unit-metrics .stat-card {
+  padding: var(--space-5);
+  text-align: center;
+}
+
+#unit-metrics .stat-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto var(--space-3);
+}
+
+#unit-metrics .stat-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+#unit-metrics .stat-value {
+  font-size: var(--text-3xl);
+  font-weight: var(--font-bold);
+  font-family: var(--font-mono);
+  color: var(--color-text-primary);
+}
+
+/* Chart Containers */
+.chart-container {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+}
+
+.chart-container canvas {
+  max-height: 300px;
+}
+
+/* Unit Breakdown Table */
+#unit-breakdown-table .band-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+#unit-breakdown-table .band-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+#unit-breakdown-table .band-dot.steady { background: var(--color-status-steady); }
+#unit-breakdown-table .band-dot.watch { background: var(--color-status-watch); }
+#unit-breakdown-table .band-dot.needs-support { background: var(--color-status-support); }
+
+#unit-breakdown-table .trend-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  border-radius: var(--radius-full);
+}
+
+#unit-breakdown-table .trend-badge.improving {
+  background: var(--color-status-steady-bg);
+  color: var(--color-status-steady);
+}
+
+#unit-breakdown-table .trend-badge.stable {
+  background: var(--color-navy-100);
+  color: var(--color-navy-700);
+}
+
+#unit-breakdown-table .trend-badge.declining {
+  background: var(--color-status-support-bg);
+  color: var(--color-status-support);
+}
+
+[data-theme="dark"] #unit-breakdown-table .trend-badge.stable {
+  background: var(--color-navy-700);
+  color: var(--color-navy-200);
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-6);
+  text-align: center;
+}
+
+.empty-state-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-6);
+}
+
+.empty-state-icon svg {
+  width: 40px;
+  height: 40px;
+}
+
+.empty-state-title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.empty-state-message {
+  color: var(--color-text-tertiary);
+  max-width: 320px;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+  .view-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  #unit-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  #unit-breakdown-table th:nth-child(6),
+  #unit-breakdown-table td:nth-child(6),
+  #unit-breakdown-table th:nth-child(7),
+  #unit-breakdown-table td:nth-child(7) {
+    display: none;
+  }
+}
+
+/* Print */
+@media print {
+  .top-bar,
+  .btn,
+  .card-header .form-label,
+  .card-header select {
+    display: none !important;
+  }
+
+  .unit-main {
+    padding-top: 0;
+  }
+}

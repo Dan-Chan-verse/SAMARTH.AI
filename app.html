@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Samarth AI - Personnel App: Daily vitals, distress indicator, assessments, medical records, consults, toolkit">
+    <meta name="theme-color" content="#0B132B">
+    <title>Samarth AI — Personnel Dashboard</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            900: '#0B132B',
+                            800: '#1C2541',
+                            700: '#3A506B',
+                            600: '#4A607A'
+                        },
+                        saffron: {
+                            500: '#F97316',
+                            600: '#EA580C',
+                            700: '#C2410C'
+                        },
+                        emeraldCustom: {
+                            500: '#16A34A',
+                            600: '#15803D',
+                            700: '#166534'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0B132B;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Fixed Fullscreen 3D SAMARTH Matrix Canvas Background */
+        #samarth-3d-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: auto;
+            background-color: #0B132B;
+        }
+
+        /* Glassmorphism containers */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .glass-sidebar {
+            background: rgba(11, 19, 43, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-header {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(11, 19, 43, 0.5); }
+        ::-webkit-scrollbar-thumb { background: #3A506B; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F97316; }
+
+        /* Animations */
+        @keyframes pulse-heart {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.25); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.18); }
+            70% { transform: scale(1); }
+        }
+        .animate-heartbeat { animation: pulse-heart 1.4s infinite ease-in-out; }
+
+        @keyframes float-gentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float { animation: float-gentle 4s ease-in-out infinite; }
+
+        @keyframes tabFadeIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.99); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-tab-entry { animation: tabFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .animate-shimmer {
+            background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.15), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+
+        /* Interactive Card Transitions */
+        .interactive-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .interactive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -6px rgba(249, 115, 22, 0.2);
+            border-color: rgba(249, 115, 22, 0.5);
+        }
+
+        /* Input Focus Styles */
+        .input-field:focus {
+            outline: none;
+            border-color: #F97316;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+        }
+
+        /* Breathing Circle */
+        .breath-circle {
+            transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .breath-inhale { transform: scale(1.45); }
+        .breath-hold { transform: scale(1.45); }
+        .breath-exhale { transform: scale(1.0); }
+
+        /* Assessment Enhancements */
+        @keyframes cardSlideIn {
+            from { opacity: 0; transform: translateX(14px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .animate-card-step { animation: cardSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+        .unanswered-highlight {
+            border-color: rgba(239, 68, 68, 0.85) !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
+            background: rgba(127, 29, 29, 0.16) !important;
+        }
+        .quiz-opt-selected {
+            background: linear-gradient(135deg, #F97316, #EA580C) !important;
+            border-color: #FB923C !important;
+            color: #ffffff !important;
+            box-shadow: 0 6px 14px -4px rgba(249, 115, 22, 0.45);
+        }
+
+        /* Toast Styles */
+        .toast-container {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.25rem;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            min-width: 280px;
+            max-width: 400px;
+        }
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-success { border-left: 4px solid #16A34A; }
+        .toast-error { border-left: 4px solid #EF4444; }
+        .toast-warning { border-left: 4px solid #F59E0B; }
+        .toast-info { border-left: 4px solid #F97316; }
+
+        /* Crisis Button */
+        .crisis-button {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            z-index: 1000;
+        }
+
+        /* Crisis Dropdown */
+        .crisis-dropdown {
+            position: fixed;
+            bottom: 5rem;
+            right: 1.5rem;
+            z-index: 1001;
+            min-width: 280px;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+            z-index: 1010;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-content {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Hide scrollbar for sidebar on mobile */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col md:flex-row relative">
+
+    <!-- 3D SAMARTH Matrix Interactive Background Canvas -->
+    <canvas id="samarth-3d-bg"></canvas>
+
+    <!-- UI Workspace Container -->
+    <div class="relative z-10 w-full min-h-screen flex flex-col md:flex-row pointer-events-none">
+
+        <!-- Mobile Navigation Toggle Bar -->
+        <div class="md:hidden glass-header p-4 flex justify-between items-center sticky top-0 z-50 pointer-events-auto">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-saffron-600 via-amber-500 to-emeraldCustom-600 flex items-center justify-center shadow-lg">
+                    <i class="fa-solid font-bold text-white text-lg">S</i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-white tracking-wide">SAMARTH</h1>
+                    <p class="text-[10px] text-slate-400 font-mono">AMC 1103 • HEALTH HUB</p>
+                </div>
+            </div>
+            <button id="mobile-menu-btn" onclick="toggleMobileSidebar()" class="p-2 text-slate-300 hover:text-white focus:outline-none">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+        </div>
+
+        <!-- Side Navigation -->
+        <aside id="sidebar" class="w-full md:w-72 glass-sidebar flex flex-col justify-between hidden md:flex shrink-0 min-h-screen z-40 transition-all duration-300 pointer-events-auto">
+            <div class="p-5 hide-scrollbar overflow-y-auto max-h-[calc(100vh-120px)]">
+                <!-- App Header -->
+                <div class="flex items-center space-x-3 mb-8 pb-4 border-b border-slate-700/60">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-saffron-600 via-slate-100 to-emeraldCustom-600 p-[2px] shadow-xl animate-float">
+                        <div class="w-full h-full bg-navy-900 rounded-[10px] flex items-center justify-center">
+                            <i class="fa-solid fa-shield-halved text-saffron-500 text-xl"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="font-extrabold text-xl text-white tracking-wider">SAMARTH</h1>
+                        </div>
+                        <p class="text-xs text-slate-400">Health & Wellbeing Platform</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links -->
+                <nav class="space-y-6">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-saffron-500 px-3 mb-2">Monitoring</p>
+                        <div class="space-y-1">
+                            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-house text-base w-5 text-center text-slate-400"></i>
+                                <span>Dashboard</span>
+                            </button>
+                            <button onclick="switchTab('vitals')" id="nav-vitals" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-heart-pulse text-base w-5 text-center text-slate-400"></i>
+                                <span>Daily Vitals</span>
+                            </button>
+                            <button onclick="switchTab('distress')" id="nav-distress" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-wave-pulse text-base w-5 text-center text-slate-400"></i>
+                                <span>Distress Indicator</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 px-3 mb-2">Assessments</p>
+                        <div class="space-y-1">
+                            <button onclick="switchTab('assessments')" id="nav-assessments" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-clipboard-check text-base w-5 text-center text-slate-400"></i>
+                                <span>Tests & Assessments</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-sky-400 px-3 mb-2">Clinical</p>
+                        <div class="space-y-1">
+                            <button onclick="switchTab('medical')" id="nav-medical" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-file-medical text-base w-5 text-center text-slate-400"></i>
+                                <span>Medical Records</span>
+                            </button>
+                            <button onclick="switchTab('consults')" id="nav-consults" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-user-doctor text-base w-5 text-center text-slate-400"></i>
+                                <span>Specialist Consults</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 px-3 mb-2">Wellbeing</p>
+                        <div class="space-y-1">
+                            <button onclick="switchTab('toolkit')" id="nav-toolkit" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-wind text-base w-5 text-center text-slate-400"></i>
+                                <span>Resilience Toolkit</span>
+                            </button>
+                            <button onclick="switchTab('history')" id="nav-history" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-clock-rotate-left text-base w-5 text-center text-slate-400"></i>
+                                <span>History</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Settings</p>
+                        <div class="space-y-1">
+                            <button onclick="switchTab('privacy')" id="nav-privacy" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-shield-halved text-base w-5 text-center text-slate-400"></i>
+                                <span>Privacy Centre</span>
+                            </button>
+                            <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700/40 hover:text-white transition-all duration-200">
+                                <i class="fa-solid fa-user-shield text-base w-5 text-center text-slate-400"></i>
+                                <span>Profile</span>
+                            </button>
+                        </div>
+                    </div>
+                </nav>
+            </div>
+
+            <!-- Profile Footer Card -->
+            <div class="p-4 border-t border-slate-700/60 bg-navy-900/60">
+                <div class="flex items-center space-x-3 p-2 bg-navy-800/80 rounded-xl border border-slate-700/50">
+                    <div class="relative">
+                        <div id="sidebar-profile-initial" class="w-10 h-10 rounded-lg bg-gradient-to-tr from-saffron-500 to-emeraldCustom-600 flex items-center justify-center font-bold text-white shadow-md">
+                            C
+                        </div>
+                        <span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-emerald-500 border-2 border-navy-800 rounded-full animate-pulse"></span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="sidebar-profile-name" class="text-sm font-semibold text-white truncate">Profile not set</p>
+                        <p id="sidebar-profile-service-id" class="text-[11px] text-slate-400 font-mono truncate">Complete your profile</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Mobile Sidebar Overlay -->
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden" onclick="toggleMobileSidebar()" aria-hidden="true"></div>
+
+        <!-- Main Content Workspace -->
+        <main class="flex-1 flex flex-col min-h-screen overflow-y-auto pointer-events-auto">
+
+            <!-- Dynamic Header Bar -->
+            <header class="glass-header px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sticky top-0 z-30">
+                <div>
+                    <h2 id="page-title" class="text-xl font-bold text-white flex items-center gap-2">
+                        <span>Dashboard</span>
+                        <span class="text-xs bg-saffron-500/20 text-saffron-400 border border-saffron-500/30 px-2 py-0.5 rounded-md font-mono">All Data Simulated</span>
+                    </h2>
+                    <p id="page-subtitle" class="text-xs text-slate-400">Confidential early distress detection • Opt-in only</p>
+                </div>
+
+                <div class="flex items-center space-x-3 self-end sm:self-auto">
+                    <button onclick="triggerManualSync()" id="sync-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 hover:from-saffron-600 hover:to-saffron-700 text-white font-semibold text-sm shadow-lg shadow-saffron-500/20 active:scale-95 transition-all flex items-center justify-center space-x-2">
+                        <i id="sync-icon" class="fa-solid fa-arrows-rotate"></i>
+                        <span id="sync-btn-text">Sync Wearables</span>
+                    </button>
+                    <button onclick="openDevBridgeModal()" class="text-xs text-slate-400 hover:text-saffron-400 bg-navy-900 border border-slate-700 hover:border-saffron-500/40 px-2.5 py-1.5 rounded-lg transition-all flex items-center space-x-1.5">
+                        <i class="fa-solid fa-code text-saffron-500"></i>
+                        <span class="hidden md:inline">API Specs</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Content Area -->
+            <div class="p-4 sm:p-6 space-y-6 flex-1">
+
+                <!-- DASHBOARD VIEW -->
+                <section id="view-dashboard" class="space-y-6 animate-tab-entry">
+                    <!-- Distress Band Summary Card -->
+                    <div id="dashboard-distress-band" class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 relative z-10">
+                        <div class="flex items-start space-x-4">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl shrink-0">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-bold text-white tracking-wide">Current Status: <span class="text-emerald-400">Steady</span></h3>
+                                <p class="text-xs text-slate-400 mt-1">Physiological trends and assessments within normal range</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+                            <div class="text-right hidden sm:block">
+                                <p class="text-[11px] text-slate-400">Confidence Range</p>
+                                <p id="dashboard-confidence" class="text-xs font-mono font-bold text-emerald-400">72–88%</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="dashboard-stats">
+                        <div class="glass-panel border border-slate-700/60 rounded-xl p-4 interactive-card group hover:border-saffron-500/50">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs text-slate-400 font-medium">Heart Rate</span>
+                                <div class="w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-heart-pulse text-base animate-heartbeat"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline space-x-2">
+                                <span id="stat-hr" class="text-3xl font-extrabold text-white">--</span>
+                                <span class="text-xs text-slate-400">BPM</span>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-[11px]">
+                                <span class="text-emerald-400 font-medium flex items-center space-x-1"><i class="fa-solid fa-check-circle"></i><span>Resting • Normal</span></span>
+                                <span class="text-slate-400 font-mono">Wearable</span>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel border border-slate-700/60 rounded-xl p-4 interactive-card group hover:border-teal-500/50">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs text-slate-400 font-medium">HRV (RMSSD)</span>
+                                <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-wave-pulse text-base"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline space-x-2">
+                                <span id="stat-hrv" class="text-3xl font-extrabold text-white">--</span>
+                                <span class="text-xs text-slate-400">ms</span>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-[11px]">
+                                <span class="text-emerald-400 font-medium flex items-center space-x-1"><i class="fa-solid fa-shield-check"></i><span>Good Recovery</span></span>
+                                <span class="text-slate-400 font-mono">Health Connect</span>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel border border-slate-700/60 rounded-xl p-4 interactive-card group hover:border-indigo-500/50">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs text-slate-400 font-medium">Sleep</span>
+                                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-bed text-base"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline space-x-2">
+                                <span id="stat-sleep" class="text-3xl font-extrabold text-white">--</span>
+                                <span class="text-xs text-slate-400">hrs</span>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-[11px]">
+                                <span class="text-indigo-400 font-medium flex items-center space-x-1"><i class="fa-solid fa-moon"></i><span>Quality Good</span></span>
+                                <span class="text-slate-400 font-mono">Health Connect</span>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel border border-slate-700/60 rounded-xl p-4 interactive-card group hover:border-rose-500/50">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs text-slate-400 font-medium">SpO₂</span>
+                                <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-lungs text-base"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-baseline space-x-2">
+                                <span id="stat-spo2" class="text-3xl font-extrabold text-white">--</span>
+                                <span class="text-xs text-slate-400">%</span>
+                            </div>
+                            <div class="mt-3 flex items-center justify-between text-[11px]">
+                                <span class="text-rose-400 font-medium flex items-center space-x-1"><i class="fa-solid fa-shield-check"></i><span>Optimal</span></span>
+                                <span class="text-slate-400 font-mono">Wearable</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Action Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <button onclick="switchTab('vitals')" class="glass-panel border border-slate-700/60 rounded-xl p-5 interactive-card group hover:border-saffron-500/50 flex flex-col items-center text-center">
+                            <div class="w-12 h-12 rounded-xl bg-saffron-500/20 text-saffron-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-heart-pulse text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-sm mb-1">Daily Vitals</h3>
+                            <p class="text-xs text-slate-400">24h, 7d, 30d trends</p>
+                        </button>
+
+                        <button onclick="switchTab('assessments')" class="glass-panel border border-slate-700/60 rounded-xl p-5 interactive-card group hover:border-emerald-500/50 flex flex-col items-center text-center">
+                            <div class="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-clipboard-check text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-sm mb-1">Assessments</h3>
+                            <p class="text-xs text-slate-400">PSS-10, GAD-7, PHQ-9, COPSOQ</p>
+                        </button>
+
+                        <button onclick="switchTab('toolkit')" class="glass-panel border border-slate-700/60 rounded-xl p-5 interactive-card group hover:border-amber-500/50 flex flex-col items-center text-center">
+                            <div class="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-wind text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-sm mb-1">Resilience Toolkit</h3>
+                            <p class="text-xs text-slate-400">Breathing, sounds, journal</p>
+                        </button>
+
+                        <button onclick="switchTab('consults')" class="glass-panel border border-slate-700/60 rounded-xl p-5 interactive-card group hover:border-rose-500/50 flex flex-col items-center text-center">
+                            <div class="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-user-doctor text-xl"></i>
+                            </div>
+                            <h3 class="font-bold text-white text-sm mb-1">Specialist Consults</h3>
+                            <p class="text-xs text-slate-400">Book audio/video/in-person</p>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- DAILY VITALS VIEW -->
+                <section id="view-vitals" class="space-y-6 hidden animate-tab-entry">
+                    <!-- Sync Engine Banner -->
+                    <div class="glass-panel border border-saffron-500/30 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
+                        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative z-10">
+                            <div class="flex items-start space-x-4">
+                                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-saffron-500 to-saffron-700 flex items-center justify-center text-white shadow-lg text-2xl shrink-0">
+                                    <i class="fa-solid fa-clock-rotate-left animate-float"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-lg font-bold text-white tracking-wide">Wearables Direct Sync Engine</h3>
+                                    <div class="flex flex-wrap items-center gap-3 mt-3 text-xs text-slate-300">
+                                        <span class="flex items-center space-x-1.5 bg-navy-900/80 px-2.5 py-1 rounded-md border border-slate-700/60"><i class="fa-solid fa-circle-check text-emerald-400"></i><span>Heart Rate (BPM)</span></span>
+                                        <span class="flex items-center space-x-1.5 bg-navy-900/80 px-2.5 py-1 rounded-md border border-slate-700/60"><i class="fa-solid fa-circle-check text-emerald-400"></i><span>Blood Oxygen (SpO2)</span></span>
+                                        <span class="flex items-center space-x-1.5 bg-navy-900/80 px-2.5 py-1 rounded-md border border-slate-700/60"><i class="fa-solid fa-circle-check text-emerald-400"></i><span>Sleep Analysis</span></span>
+                                        <span class="flex items-center space-x-1.5 bg-navy-900/80 px-2.5 py-1 rounded-md border border-slate-700/60"><i class="fa-solid fa-circle-check text-emerald-400"></i><span>Step Counter</span></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+                                <div class="text-right hidden sm:block">
+                                    <p class="text-[11px] text-slate-400">Last Synced Timestamp</p>
+                                    <p id="last-sync-time" class="text-xs font-mono font-bold text-saffron-400">Just Now (Auto)</p>
+                                </div>
+                                <button onclick="triggerManualSync()" id="vitals-sync-btn" class="px-5 py-3 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 hover:from-saffron-600 hover:to-saffron-700 text-white font-semibold text-sm shadow-lg shadow-saffron-500/20 active:scale-95 transition-all flex items-center justify-center space-x-2">
+                                    <i id="vitals-sync-icon" class="fa-solid fa-arrows-rotate"></i>
+                                    <span id="vitals-sync-btn-text">Sync Now</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Time Range Tabs -->
+                    <div class="flex bg-navy-900/80 p-1 rounded-xl border border-slate-700/60" role="tablist">
+                        <button onclick="setVitalsRange('24h')" id="vitals-range-24h" class="vitals-range-btn px-4 py-2 rounded-lg text-sm font-medium bg-saffron-500 text-white transition-all">24 Hours</button>
+                        <button onclick="setVitalsRange('7d')" id="vitals-range-7d" class="vitals-range-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition-all">7 Days</button>
+                        <button onclick="setVitalsRange('30d')" id="vitals-range-30d" class="vitals-range-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition-all">30 Days</button>
+                    </div>
+
+                    <!-- Metric Selector -->
+                    <div class="flex flex-wrap gap-2 mt-4" role="group" aria-label="Select metric">
+                        <button onclick="setVitalsMetric('heartRate')" id="metric-heartRate" class="metric-btn px-4 py-2 rounded-xl bg-saffron-500 text-white transition-all text-sm font-medium">Heart Rate</button>
+                        <button onclick="setVitalsMetric('hrv')" id="metric-hrv" class="metric-btn px-4 py-2 rounded-xl bg-navy-900 border border-slate-700 text-slate-300 hover:text-white hover:border-saffron-500/50 transition-all text-sm font-medium">HRV (RMSSD)</button>
+                        <button onclick="setVitalsMetric('spo2')" id="metric-spo2" class="metric-btn px-4 py-2 rounded-xl bg-navy-900 border border-slate-700 text-slate-300 hover:text-white hover:border-saffron-500/50 transition-all text-sm font-medium">SpO₂</button>
+                        <button onclick="setVitalsMetric('sleepHours')" id="metric-sleepHours" class="metric-btn px-4 py-2 rounded-xl bg-navy-900 border border-slate-700 text-slate-300 hover:text-white hover:border-saffron-500/50 transition-all text-sm font-medium">Sleep</button>
+                        <button onclick="setVitalsMetric('steps')" id="metric-steps" class="metric-btn px-4 py-2 rounded-xl bg-navy-900 border border-slate-700 text-slate-300 hover:text-white hover:border-saffron-500/50 transition-all text-sm font-medium">Steps</button>
+                        <button onclick="setVitalsMetric('skinTemp')" id="metric-skinTemp" class="metric-btn px-4 py-2 rounded-xl bg-navy-900 border border-slate-700 text-slate-300 hover:text-white hover:border-saffron-500/50 transition-all text-sm font-medium">Skin Temp</button>
+                    </div>
+
+                    <!-- Chart Container -->
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
+                            <div>
+                                <h4 class="font-bold text-white text-base">24-Hour Telemetry Trend</h4>
+                                <p class="text-xs text-slate-400">Heart Rate BPM and Oxygen Saturation % overlay</p>
+                            </div>
+                        </div>
+                        <div class="h-80 relative w-full">
+                            <canvas id="vitals-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Sync History -->
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl">
+                        <h4 class="font-bold text-white text-base mb-4">Sync History</h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-700/80 text-slate-400 font-medium">
+                                        <th class="pb-2">Time</th>
+                                        <th class="pb-2">Source</th>
+                                        <th class="pb-2">Status</th>
+                                        <th class="pb-2">Readings</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sync-history-body" class="divide-y divide-slate-700/40">
+                                    <tr><td colspan="4" class="py-8 text-center text-slate-400">No sync history yet. Tap "Sync Now" to begin.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Health Connect Schema -->
+                    <details class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl mt-6">
+                        <summary class="cursor-pointer font-bold text-white text-base flex items-center justify-between">
+                            <span>Health Connect Payload Schema</span>
+                            <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                        </summary>
+                        <div class="mt-4">
+                            <pre id="health-connect-schema" class="bg-navy-950 p-4 rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto"></pre>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- DISTRESS INDICATOR VIEW -->
+                <section id="view-distress" class="space-y-6 hidden animate-tab-entry">
+                    <!-- Status Band -->
+                    <div id="distress-band" class="glass-panel border border-emerald-500/30 rounded-2xl p-5 shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-2xl shrink-0">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+                            <div>
+                                <h3 id="distress-label" class="text-lg font-bold text-white tracking-wide">Steady</h3>
+                                <p id="distress-disclaimer" class="text-xs text-slate-400 mt-1">Not a diagnosis.</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto shrink-0">
+                            <span id="distress-confidence" class="text-xs font-mono font-bold text-emerald-400 hidden sm:block">Confidence: 72–88%</span>
+                        </div>
+                    </div>
+
+                    <!-- Drivers -->
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl">
+                        <h4 class="font-bold text-white text-base mb-4">Top 3 Drivers</h4>
+                        <div id="distress-drivers" class="space-y-3"></div>
+                        <div class="mt-4">
+                            <canvas id="drivers-chart" height="200"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Change -->
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl">
+                        <h4 class="font-bold text-white text-base mb-3">What changed since last week</h4>
+                        <p id="distress-weekly-change" class="text-slate-300 text-sm">No significant changes from last week</p>
+                    </div>
+
+                    <!-- Model Transparency -->
+                    <details class="glass-panel border border-slate-700/60 rounded-2xl p-5 shadow-xl">
+                        <summary class="cursor-pointer font-bold text-white text-base flex items-center justify-between">
+                            <span>How This Works (Transparent Demo Model)</span>
+                            <i class="fa-solid fa-chevron-down text-slate-400"></i>
+                        </summary>
+                        <div class="mt-4">
+                            <pre id="model-doc" class="bg-navy-950 p-4 rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto"></pre>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- ASSESSMENTS VIEW -->
+                <section id="view-assessments" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 sm:p-6 shadow-xl space-y-6">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-700/60 pb-5">
+                            <div>
+                                <h3 class="text-xl font-bold text-white">Your wellbeing check-ins</h3>
+                                <p class="text-sm text-slate-400 mt-1">Choose a schedule to see your available self-checks. These are not diagnoses.</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="switchAssessmentView('take')" id="assess-view-take" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white border border-slate-700 bg-navy-900 transition-all flex items-center gap-1.5">
+                                    <i class="fa-solid fa-list-check"></i>
+                                    <span>Scheduled tests</span>
+                                </button>
+                                <button onclick="switchAssessmentView('history')" id="assess-view-history" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white border border-slate-700 bg-navy-900 transition-all flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                    <span>History</span>
+                                    <span id="history-count-pill" class="px-1.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-mono">0</span>
+                                </button>
+                                <button onclick="syncPendingAssessments(true)" id="sync-pending-btn" class="px-3 py-2 rounded-lg bg-navy-900 border border-slate-700 hover:border-emerald-500/50 text-slate-200 text-xs font-semibold transition-all flex items-center gap-1.5">
+                                    <i id="sync-pending-icon" class="fa-solid fa-cloud-arrow-up text-emerald-400"></i>
+                                    <span id="sync-pending-text">Sync Pending</span>
+                                    <span id="pending-sync-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-mono">0</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- SUB-VIEW A: TAKE TEST -->
+                        <div id="assess-subview-take" class="space-y-6">
+                            <div id="assessment-schedule-landing" class="space-y-5">
+                                <div>
+                                    <h4 class="text-xl sm:text-2xl font-bold text-white">Hey, SuperHuman!</h4>
+                                    <p class="mt-1 text-sm text-slate-400">Check out your scheduled tests.</p>
+                                </div>
+
+                                <div class="inline-flex flex-wrap gap-2 rounded-xl border border-slate-700 bg-navy-900 p-1.5" role="tablist" aria-label="Test schedule">
+                                    <button type="button" onclick="switchAssessmentSchedule('fortnightly')" id="schedule-tab-fortnightly" role="tab" aria-selected="true" aria-controls="schedule-panel-fortnightly" class="px-4 py-2.5 rounded-lg text-sm font-semibold bg-saffron-500 text-white transition-all">
+                                        <i class="fa-solid fa-calendar-days mr-2"></i>Fortnightly Tests
+                                    </button>
+                                    <button type="button" onclick="switchAssessmentSchedule('monthly')" id="schedule-tab-monthly" role="tab" aria-selected="false" aria-controls="schedule-panel-monthly" class="px-4 py-2.5 rounded-lg text-sm font-semibold text-slate-400 hover:text-white transition-all">
+                                        <i class="fa-regular fa-calendar mr-2"></i>Monthly Tests
+                                    </button>
+                                </div>
+
+                                <div id="schedule-panel-fortnightly" role="tabpanel" aria-labelledby="schedule-tab-fortnightly" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    <button type="button" onclick="loadAssessment('gad7')" id="tab-gad7" class="assessment-tab text-left p-4 rounded-xl border border-slate-700 bg-navy-900/80 hover:border-saffron-500/60 hover:bg-navy-900 transition-all">
+                                        <span class="text-sm font-bold text-white">GAD-7</span>
+                                        <span class="mt-1 block text-xs text-slate-400">Anxiety symptoms - 7 questions</span>
+                                    </button>
+                                    <button type="button" onclick="loadAssessment('phq9')" id="tab-phq9" class="assessment-tab text-left p-4 rounded-xl border border-slate-700 bg-navy-900/80 hover:border-saffron-500/60 hover:bg-navy-900 transition-all">
+                                        <span class="text-sm font-bold text-white">PHQ-9</span>
+                                        <span class="mt-1 block text-xs text-slate-400">Depressive symptoms - 9 questions</span>
+                                    </button>
+                                    <button type="button" onclick="loadAssessment('copsoq')" id="tab-copsoq" class="assessment-tab text-left p-4 rounded-xl border border-slate-700 bg-navy-900/80 hover:border-saffron-500/60 hover:bg-navy-900 transition-all">
+                                        <span class="text-sm font-bold text-white">COPSOQ</span>
+                                        <span class="mt-1 block text-xs text-slate-400">Workplace conditions - demo survey</span>
+                                    </button>
+                                </div>
+                                <div id="schedule-panel-monthly" role="tabpanel" aria-labelledby="schedule-tab-monthly" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <button type="button" onclick="loadAssessment('pss10')" id="tab-pss10" class="assessment-tab w-full text-left p-4 rounded-xl border border-slate-700 bg-navy-900/80 hover:border-saffron-500/60 hover:bg-navy-900 transition-all">
+                                        <span class="text-sm font-bold text-white">PSS-10</span>
+                                        <span class="mt-1 block text-xs text-slate-400">Perceived stress - 10 questions</span>
+                                    </button>
+                                    <div class="rounded-xl border border-slate-700/70 bg-navy-900/50 p-4 text-xs text-slate-400 flex items-center">
+                                        PSS-10 asks about the past month and has no diagnostic cutoffs.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="assessment-questionnaire" class="hidden space-y-6">
+                                <button type="button" onclick="returnToAssessmentSchedules()" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                                    <i class="fa-solid fa-arrow-left"></i>Back to scheduled tests
+                                </button>
+
+                            <!-- Questionnaire Header -->
+                            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-navy-900/70 border border-slate-700/60 rounded-xl p-4">
+                                <div class="space-y-1">
+                                    <h4 id="assess-meta-title" class="font-bold text-white text-base">GAD-7</h4>
+                                    <p id="assess-meta-desc" class="text-xs text-slate-400 max-w-2xl"></p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    <span id="draft-status" class="text-[11px] font-mono text-slate-400 px-2 py-1 rounded-md bg-navy-800 border border-slate-700/70">
+                                        <i class="fa-regular fa-floppy-disk mr-1"></i>Draft ready
+                                    </span>
+                                    <div class="flex bg-navy-800 p-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold">
+                                        <button onclick="setAssessmentMode('step')" id="mode-step-btn" class="px-2.5 py-1 rounded-md bg-saffron-500 text-white transition-all">Step-by-Step</button>
+                                        <button onclick="setAssessmentMode('all')" id="mode-all-btn" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition-all">All Questions</button>
+                                    </div>
+                                    <button onclick="clearCurrentDraft()" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-700 text-slate-400 hover:text-red-400 hover:border-red-500/40 transition-all">
+                                        Reset Draft
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Live Progress Bar -->
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between items-center text-xs">
+                                    <span id="assess-progress-label" class="font-semibold text-slate-200">Question 1 of 7</span>
+                                    <span id="assess-answered-label" class="font-mono text-saffron-400">0 / 7 answered (0%)</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-navy-900 rounded-full overflow-hidden border border-slate-700/70">
+                                    <div id="assess-progress-bar" class="h-full bg-gradient-to-r from-saffron-500 via-amber-400 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Validation Alert -->
+                            <div id="assess-validation-alert" class="hidden p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-triangle-exclamation text-red-400"></i>
+                                    <span id="assess-validation-msg">Please answer all required questions before submitting.</span>
+                                </div>
+                                <button onclick="jumpToFirstUnanswered()" class="shrink-0 px-2.5 py-1 rounded-lg bg-red-500/25 hover:bg-red-500/40 text-red-200 font-semibold transition-all">Jump to Next</button>
+                            </div>
+
+                            <!-- Dynamic Questions Container -->
+                            <div id="quiz-container" class="space-y-4"></div>
+
+                            <!-- Rich Results Dashboard -->
+                            <div id="quiz-result" class="hidden mt-6 p-5 sm:p-6 rounded-2xl bg-navy-900/95 border border-saffron-500/40 space-y-5 shadow-2xl animate-tab-entry">
+                                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-700/70 pb-4">
+                                    <div>
+                                        <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Completed Assessment Summary</span>
+                                        <h4 class="font-extrabold text-xl text-white mt-0.5" id="result-title">Assessment Result</h4>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span id="result-sync-pill" class="px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                            Saved locally • Pending sync
+                                        </span>
+                                        <span id="result-score-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono">
+                                            Score: 0
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Subscale Breakdown Cards -->
+                                <div id="result-subscales" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+                                <!-- Chart.js Visualization + Interpretation -->
+                                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-stretch">
+                                    <div class="lg:col-span-3 bg-navy-800/70 border border-slate-700/60 rounded-xl p-4 flex flex-col">
+                                        <div class="flex items-center justify-between mb-3">
+                                            <div>
+                                                <h5 class="text-xs font-bold text-white uppercase tracking-wide">Profile Visualization</h5>
+                                                <p id="result-chart-caption" class="text-[11px] text-slate-400">Subscale comparison</p>
+                                            </div>
+                                            <div class="flex bg-navy-900 p-0.5 rounded-lg border border-slate-700 text-[10px] font-semibold">
+                                                <button onclick="switchResultChartType('bar')" id="chart-type-bar" class="px-2 py-1 rounded bg-saffron-500 text-white">Bar</button>
+                                                <button onclick="switchResultChartType('radar')" id="chart-type-radar" class="px-2 py-1 rounded text-slate-400 hover:text-white">Radar</button>
+                                            </div>
+                                        </div>
+                                        <div class="relative h-60 w-full flex-1">
+                                            <canvas id="assessmentResultChart"></canvas>
+                                        </div>
+                                    </div>
+
+                                    <div class="lg:col-span-2 flex flex-col gap-3">
+                                        <div id="result-advice" class="flex-1 p-4 rounded-xl bg-navy-800/90 border border-emerald-500/30 text-slate-200 space-y-2"></div>
+                                        <div class="p-3 rounded-xl bg-navy-800/60 border border-slate-700/60 text-[11px] text-slate-400">
+                                            <i class="fa-solid fa-circle-info text-saffron-400 mr-1"></i>
+                                            <strong class="text-slate-200">Support Line:</strong> Tele-MANAS <span class="font-mono text-emerald-400">14416</span> • Emergency <span class="font-mono text-red-400">112</span>. Results support early check-ins and are not a formal clinical diagnosis.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-700/60">
+                                    <button onclick="switchAssessmentView('history')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-600 transition-all">
+                                        <i class="fa-solid fa-clock-rotate-left mr-1"></i>View in History
+                                    </button>
+                                    <button onclick="switchTab('toolkit')" class="px-4 py-2 rounded-lg bg-emeraldCustom-600/20 hover:bg-emeraldCustom-600/30 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition-all">
+                                        <i class="fa-solid fa-wind mr-1"></i>Start Box Breathing
+                                    </button>
+                                    <button onclick="retakeCurrentAssessment()" class="px-4 py-2 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-white text-xs font-semibold transition-all">
+                                        <i class="fa-solid fa-rotate-right mr-1"></i>Take Again
+                                    </button>
+                                </div>
+                            </div>
+                            </div>
+                        </div>
+
+                        <!-- SUB-VIEW B: ASSESSMENT HISTORY -->
+                        <div id="assess-subview-history" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-navy-900/70 p-3.5 rounded-xl border border-slate-700/60">
+                                <div>
+                                    <label class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Filter by Assessment</label>
+                                    <select id="hist-filter-type" onchange="renderAssessmentHistory()" class="w-full bg-navy-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-saffron-500">
+                                        <option value="all">All Assessments</option>
+                                        <option value="GAD-7">GAD-7</option>
+                                        <option value="PHQ-9">PHQ-9</option>
+                                        <option value="PSS-10">PSS-10</option>
+                                        <option value="COPSOQ">COPSOQ</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Sync Status</label>
+                                    <select id="hist-filter-sync" onchange="renderAssessmentHistory()" class="w-full bg-navy-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-saffron-500">
+                                        <option value="all">All Statuses</option>
+                                        <option value="synced">Synced to Backend</option>
+                                        <option value="pending">Pending Offline Sync</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Search Severity or Score</label>
+                                    <input id="hist-filter-search" oninput="renderAssessmentHistory()" type="text" placeholder="e.g. Moderate, Severe, GAD-7..." class="w-full bg-navy-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-saffron-500" />
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                                <span id="hist-summary-text">Showing 0 submissions</span>
+                                <span id="backend-conn-status" class="font-mono text-[11px] flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-slate-500"></span>Backend check pending…
+                                </span>
+                            </div>
+
+                            <div class="overflow-x-auto rounded-xl border border-slate-700/70 bg-navy-900/70">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-navy-800/90 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-700/80">
+                                        <tr>
+                                            <th class="px-4 py-3">Date / Time</th>
+                                            <th class="px-4 py-3">Assessment</th>
+                                            <th class="px-4 py-3">Score(s)</th>
+                                            <th class="px-4 py-3">Severity Tier</th>
+                                            <th class="px-4 py-3">Sync Status</th>
+                                            <th class="px-4 py-3 text-right">Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="assessment-history-tbody" class="divide-y divide-slate-700/50">
+                                        <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No completed assessments yet. Take a test to begin tracking.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- MEDICAL RECORDS VIEW -->
+                <section id="view-medical" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-6 shadow-xl">
+                        <div class="flex border-b border-slate-700 mb-6">
+                            <button onclick="switchMedicalSubTab('scheduled')" id="subtab-scheduled" class="med-subtab px-4 py-2 text-sm font-semibold border-b-2 border-saffron-500 text-saffron-400">Scheduled Checkups</button>
+                            <button onclick="switchMedicalSubTab('records')" id="subtab-records" class="med-subtab px-4 py-2 text-sm font-semibold text-slate-400 hover:text-white">Medical History</button>
+                        </div>
+
+                        <div id="med-subcontent-scheduled" class="space-y-4">
+                            <div class="p-4 rounded-xl bg-navy-900/80 border border-slate-700 flex justify-between items-center">
+                                <div>
+                                    <span class="text-xs text-saffron-400 font-mono font-bold">Upcoming • Oct 12, 2026</span>
+                                    <h4 class="text-base font-bold text-white mt-0.5">Annual Medical Evaluation</h4>
+                                    <p class="text-xs text-slate-400">Military Base Hospital • Cardiology & Flight Medical</p>
+                                </div>
+                                <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 rounded-full text-xs font-semibold">Confirmed</span>
+                            </div>
+                        </div>
+
+                        <div id="med-subcontent-records" class="hidden space-y-4">
+                            <div class="p-4 rounded-xl bg-navy-900/80 border border-slate-700 flex justify-between items-center">
+                                <div>
+                                    <span class="text-xs text-slate-400 font-mono">Completed • Aug 04, 2026</span>
+                                    <h4 class="text-base font-bold text-white mt-0.5">Full Blood Work & Lipid Profile</h4>
+                                    <p class="text-xs text-slate-400">HDL 58 mg/dL • Total Cholesterol 172 mg/dL • Normal</p>
+                                </div>
+                                <button class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg border border-slate-600"><i class="fa-solid fa-download mr-1"></i> PDF</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload Medical Record Modal Trigger -->
+                    <div class="text-center mt-4">
+                        <button onclick="openUploadModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-saffron-500 to-emeraldCustom-600 hover:brightness-110 text-white text-sm font-semibold shadow-lg transition-all flex items-center justify-center gap-2 mx-auto">
+                            <i class="fa-solid fa-upload"></i>
+                            <span>Upload Medical Record</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- SPECIALIST CONSULTS VIEW -->
+                <section id="view-consults" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-6 shadow-xl">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-white mb-1">Specialist Consults</h3>
+                                <p class="text-xs text-slate-400">Confidential priority access for active personnel</p>
+                            </div>
+                            <button onclick="openBookingModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-saffron-500 to-emeraldCustom-600 hover:brightness-110 text-white font-semibold text-sm shadow-lg transition-all flex items-center gap-2">
+                                <i class="fa-solid fa-calendar-plus"></i>
+                                <span>Book Consultation</span>
+                            </button>
+                        </div>
+
+                        <div class="tabs" role="tablist" aria-label="Consultation status">
+                            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="consults-upcoming" data-i18n="consultsUpcoming">Upcoming</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="consults-past" data-i18n="consultsPast">Past</button>
+                        </div>
+
+                        <div class="tab-panels mt-4">
+                            <div class="tab-panel active" id="consults-upcoming" role="tabpanel">
+                                <div id="consults-upcoming-list"></div>
+                            </div>
+                            <div class="tab-panel" id="consults-past" role="tabpanel">
+                                <div id="consults-past-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RESILIENCE TOOLKIT VIEW -->
+                <section id="view-toolkit" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-6 shadow-xl">
+                        <h3 class="text-xl font-bold text-white mb-1">Resilience Toolkit</h3>
+                        <p class="text-xs text-slate-400 mb-6">Evidence-based tools for stress regulation and recovery</p>
+
+                        <div class="tabs" role="tablist" aria-label="Toolkit sections">
+                            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="toolkit-breathing" data-i18n="toolkitBreathing">Guided Breathing</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="toolkit-soundscapes" data-i18n="toolkitSoundscapes">Soundscapes</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="toolkit-journal" data-i18n="toolkitJournal">Private Journal</button>
+                        </div>
+
+                        <div class="tab-panels mt-6">
+                            <!-- Breathing -->
+                            <div class="tab-panel active" id="toolkit-breathing" role="tabpanel">
+                                <div class="text-center flex flex-col items-center">
+                                    <div class="relative w-48 h-48 flex items-center justify-center my-6">
+                                        <div id="breath-circle" class="breath-circle w-40 h-40 rounded-full bg-gradient-to-tr from-saffron-500/30 to-emeraldCustom-500/30 border-2 border-saffron-400 flex items-center justify-center shadow-2xl">
+                                            <div class="text-center">
+                                                <p id="breath-phase" class="text-sm font-bold text-white uppercase tracking-wider">Ready</p>
+                                                <p id="breath-count" class="text-2xl font-mono font-extrabold text-saffron-400">4</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+                                        <label class="form-check" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                            <input type="radio" name="pattern" value="box" class="form-check-input" checked>
+                                            <span class="form-check-label text-xs text-slate-300">Box 4-4-4-4 (Focus)</span>
+                                        </label>
+                                        <label class="form-check" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                            <input type="radio" name="pattern" value="478" class="form-check-input">
+                                            <span class="form-check-label text-xs text-slate-300">4-7-8 (Relaxing)</span>
+                                        </label>
+                                        <label class="form-check" style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                            <input type="radio" name="pattern" value="coherent" class="form-check-input">
+                                            <span class="form-check-label text-xs text-slate-300">Coherent 5-5 (Balance)</span>
+                                        </label>
+                                    </div>
+
+                                    <button onclick="toggleBreathingSession()" id="breath-btn" class="mt-4 px-6 py-3 rounded-xl bg-saffron-500 hover:bg-saffron-600 text-white font-semibold text-sm shadow-lg">
+                                        Start Breathing Exercise
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Soundscapes -->
+                            <div class="tab-panel" id="toolkit-soundscapes" role="tabpanel">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                    <div onclick="toggleAudio('rain')" class="p-4 bg-navy-900/80 rounded-xl border border-slate-700 text-center cursor-pointer hover:border-saffron-500 transition-colors">
+                                        <i class="fa-solid fa-cloud-showers-heavy text-3xl text-sky-400 mb-2"></i>
+                                        <h4 class="font-bold text-white text-sm">Himalayan Rain</h4>
+                                        <p class="text-[11px] text-slate-400 mt-1">Continuous Rainfall</p>
+                                    </div>
+                                    <div onclick="toggleAudio('forest')" class="p-4 bg-navy-900/80 rounded-xl border border-slate-700 text-center cursor-pointer hover:border-saffron-500 transition-colors">
+                                        <i class="fa-solid fa-tree text-3xl text-emerald-400 mb-2"></i>
+                                        <h4 class="font-bold text-white text-sm">Pine Forest</h4>
+                                        <p class="text-[11px] text-slate-400 mt-1">Wind & Birds</p>
+                                    </div>
+                                    <div onclick="toggleAudio('waves')" class="p-4 bg-navy-900/80 rounded-xl border border-slate-700 text-center cursor-pointer hover:border-saffron-500 transition-colors">
+                                        <i class="fa-solid fa-water text-3xl text-indigo-400 mb-2"></i>
+                                        <h4 class="font-bold text-white text-sm">Deep Ocean</h4>
+                                        <p class="text-[11px] text-slate-400 mt-1">Tidal Rhythms</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Journal -->
+                            <div class="tab-panel" id="toolkit-journal" role="tabpanel">
+                                <div class="space-y-4">
+                                    <div class="p-4 bg-navy-900/80 rounded-xl border border-slate-700">
+                                        <label class="block text-xs font-semibold text-slate-300 mb-2">Your thoughts (stored locally only)</label>
+                                        <textarea id="journal-content" rows="6" class="w-full bg-navy-950 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-saffron-500 resize-none text-sm" placeholder="Write your thoughts... (stored locally only)"></textarea>
+                                        <button onclick="saveJournalEntry()" class="mt-3 px-4 py-2 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-white text-xs font-semibold transition-all">
+                                            Save Entry
+                                        </button>
+                                    </div>
+
+                                    <div id="journal-entries" class="space-y-3"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- HISTORY VIEW -->
+                <section id="view-history" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-6 shadow-xl">
+                        <h3 class="text-xl font-bold text-white mb-4">History Timeline</h3>
+                        <p class="text-xs text-slate-400 mb-6">Longitudinal view of all assessments, vitals, consults, and journal entries</p>
+
+                        <div class="flex flex-wrap gap-2 mb-6 bg-navy-900/80 p-1 rounded-xl border border-slate-700" role="tablist">
+                            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="history-all" data-filter="all" data-i18n="historyAll">All</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="history-assessments" data-filter="assessments" data-i18n="historyAssessments">Assessments</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="history-vitals" data-filter="vitals" data-i18n="historyVitals">Vitals</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="history-medical" data-filter="medical" data-i18n="historyMedical">Medical</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="history-consults" data-filter="consults" data-i18n="historyConsults">Consults</button>
+                            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="history-journal" data-filter="journal" data-i18n="historyJournal">Journal</button>
+                        </div>
+
+                        <div id="history-timeline" class="space-y-4" role="list" aria-label="History timeline"></div>
+                    </div>
+                </section>
+
+                <!-- PRIVACY CENTRE VIEW -->
+                <section id="view-privacy" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-6 shadow-xl">
+                        <h3 class="text-xl font-bold text-white mb-1">Privacy Centre</h3>
+                        <p class="text-xs text-slate-400 mb-6">Control your data — consent, visibility, export, and deletion</p>
+
+                        <!-- Consent Toggles -->
+                        <div class="space-y-4 mb-8">
+                            <h4 class="font-bold text-white text-sm">Data Consent</h4>
+                            <p class="text-xs text-slate-400 mb-4">Control what data Samarth AI can access</p>
+                            <div id="consent-toggles" class="space-y-3"></div>
+                        </div>
+
+                        <!-- Who Can See What -->
+                        <div class="space-y-4 mb-8">
+                            <h4 class="font-bold text-white text-sm">Who Can See What</h4>
+                            <p class="text-xs text-slate-400 mb-4">Understand data visibility at a glance</p>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-navy-800/90 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-700/80">
+                                        <tr>
+                                            <th class="px-4 py-3">Data Type</th>
+                                            <th class="px-4 py-3">You</th>
+                                            <th class="px-4 py-3">Counsellor</th>
+                                            <th class="px-4 py-3">Command</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="visibility-body" class="divide-y divide-slate-700/50"></tbody>
+                                </table>
+                            </div>
+                            <p class="text-[11px] text-saffron-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Command/unit leadership NEVER sees individual data. Aggregates require minimum 10 personnel.</p>
+                        </div>
+
+                        <!-- Export / Delete -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="p-4 bg-navy-900/80 rounded-xl border border-slate-700">
+                                <h4 class="font-bold text-white text-sm mb-2">Export My Data</h4>
+                                <p class="text-xs text-slate-400 mb-3">Download all your data in JSON format</p>
+                                <button onclick="exportUserData()" class="w-full px-4 py-2 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-white text-sm font-semibold transition-all">
+                                    Export Data
+                                </button>
+                            </div>
+
+                            <div class="p-4 bg-navy-900/80 rounded-xl border border-slate-700">
+                                <h4 class="font-bold text-white text-sm mb-2">Delete My Data</h4>
+                                <p class="text-xs text-slate-400 mb-3">Permanently remove all your data</p>
+                                <button onclick="openDeleteModal()" class="w-full px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition-all">
+                                    Delete All Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- PROFILE VIEW -->
+                <section id="view-profile" class="space-y-6 hidden animate-tab-entry">
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 sm:p-6 shadow-xl">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-white">My Profile</h3>
+                                <p class="text-xs text-slate-400 mt-1">Manage your service details, baselines, and safety contacts.</p>
+                            </div>
+                            <span id="profile-sync-status" class="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>Not saved
+                            </span>
+                        </div>
+                        <p id="profile-sync-error" class="hidden text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 mb-4 break-words"></p>
+
+                        <form id="profile-form" class="space-y-6">
+                            <fieldset class="space-y-4">
+                                <legend class="text-sm font-bold text-saffron-300 mb-3">Identity &amp; Service Details</legend>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <label class="block text-xs font-semibold text-slate-300">Display Name / Callsign <span class="text-slate-500 font-normal">(optional alias)</span>
+                                        <input id="profile-display-name" name="displayName" type="text" maxlength="100" autocomplete="nickname" class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="Name or callsign">
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Service ID / Personnel Code <span class="text-red-400">*</span>
+                                        <input id="profile-service-id" name="serviceId" type="text" maxlength="64" required autocomplete="off" class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="e.g. AMC-1103">
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Unit / Battalion / Posting <span class="text-red-400">*</span>
+                                        <input id="profile-unit" name="unit" type="text" maxlength="120" required class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="Your unit or posting">
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Rank / Role <span class="text-red-400">*</span>
+                                        <select id="profile-role" name="role" required class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm">
+                                            <option value="">Select your role</option>
+                                            <option value="Personnel">Personnel</option>
+                                            <option value="Counsellor">Counsellor</option>
+                                            <option value="Unit Officer">Unit Officer</option>
+                                        </select>
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="space-y-4 border-t border-slate-700/60 pt-5">
+                                <legend class="text-sm font-bold text-saffron-300 mb-3">Baseline &amp; Biometrics</legend>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <label class="block text-xs font-semibold text-slate-300">Date of Birth
+                                        <input id="profile-dob" name="dateOfBirth" type="date" class="input-field mt-2 w-full px-3 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm">
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Biological Sex
+                                        <select id="profile-sex" name="biologicalSex" class="input-field mt-2 w-full px-3 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm">
+                                            <option value="">Select</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                            <option value="Prefer not to say">Prefer not to say</option>
+                                        </select>
+                                        <span class="block text-[10px] text-slate-500 mt-1">Used only to calibrate resting HR/HRV baselines.</span>
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Height (cm)
+                                        <input id="profile-height" name="heightCm" type="number" min="50" max="260" step="0.1" class="input-field mt-2 w-full px-3 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="cm">
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Weight (kg)
+                                        <input id="profile-weight" name="weightKg" type="number" min="10" max="400" step="0.1" class="input-field mt-2 w-full px-3 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="kg">
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="space-y-4 border-t border-slate-700/60 pt-5">
+                                <legend class="text-sm font-bold text-saffron-300 mb-3">Medical &amp; Safety</legend>
+                                <label class="block text-xs font-semibold text-slate-300" for="profile-medical-notes">
+                                    Known Medical Conditions / Ongoing Medications
+                                    <span class="ml-2 inline-flex px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[10px]">Private account profile</span>
+                                    <textarea id="profile-medical-notes" name="medicalNotes" rows="4" maxlength="4000" class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm resize-y" placeholder="Saved to your account database when online."></textarea>
+                                </label>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <label class="block text-xs font-semibold text-slate-300">Trusted Personal Contact Name
+                                        <input id="profile-trusted-name" name="trustedContactName" type="text" maxlength="100" autocomplete="name" class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="Contact name">
+                                    </label>
+                                    <label class="block text-xs font-semibold text-slate-300">Trusted Personal Contact Phone
+                                        <input id="profile-trusted-phone" name="trustedContactPhone" type="tel" maxlength="40" autocomplete="tel" class="input-field mt-2 w-full px-4 py-3 bg-navy-900/80 border border-slate-700/60 rounded-xl text-slate-100 text-sm" placeholder="Phone number">
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-700/60 pt-5">
+                                <p class="text-[11px] text-slate-500">Profile details sync to your account database when online.</p>
+                                <button id="profile-save-button" type="button" class="px-5 py-3 rounded-xl bg-gradient-to-r from-saffron-500 to-saffron-600 hover:from-saffron-600 hover:to-saffron-700 text-white font-semibold text-sm shadow-lg shadow-saffron-500/20">
+                                    <i class="fa-solid fa-floppy-disk mr-2"></i>Save Profile
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="glass-panel border border-slate-700/60 rounded-2xl p-5 sm:p-6 shadow-xl">
+                        <h3 class="text-base font-bold text-white">Account Session</h3>
+                        <p class="text-xs text-slate-400 mt-1 mb-4">Sign out of this account. Saved offline profile and health records will remain on this device.</p>
+                        <button id="profile-logout-button" type="button" class="px-4 py-2.5 rounded-xl border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-300 font-semibold text-sm transition-colors">
+                            <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i>Log Out
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Crisis Button -->
+    <button id="crisis-button" class="crisis-button w-14 h-14 rounded-full bg-gradient-to-br from-rose-500 to-rose-600 flex items-center justify-center shadow-lg shadow-rose-500/30 animate-pulse" aria-label="Need to talk now? Crisis resources" aria-expanded="false" aria-controls="crisis-dropdown">
+        <i class="fa-solid fa-phone text-white text-xl"></i>
+    </button>
+
+    <div id="crisis-dropdown" class="crisis-dropdown glass-panel border border-slate-700/60 rounded-2xl p-4 shadow-2xl hidden" role="menu" aria-label="Crisis resources">
+        <div class="flex items-center gap-3 p-2 mb-3 border-b border-slate-700">
+            <div class="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                <i class="fa-solid fa-phone text-lg"></i>
+            </div>
+            <div>
+                <div class="font-bold text-white text-sm">You matter. Help is here now.</div>
+                <div class="text-[11px] text-slate-400">Confidential • 24/7 • No career impact</div>
+            </div>
+        </div>
+
+        <a href="tel:14416" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900/80 border border-slate-700 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-colors" role="menuitem">
+            <div class="w-10 h-10 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                <i class="fa-solid fa-phone text-base"></i>
+            </div>
+            <div>
+                <div class="font-semibold text-white text-sm">Tele-MANAS</div>
+                <div class="text-xs text-slate-400 font-mono">14416</div>
+            </div>
+        </a>
+
+        <a href="tel:112" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900/80 border border-slate-700 hover:border-red-500/50 hover:bg-red-500/5 transition-colors" role="menuitem">
+            <div class="w-10 h-10 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center">
+                <i class="fa-solid fa-triangle-exclamation text-base"></i>
+            </div>
+            <div>
+                <div class="font-semibold text-white text-sm">Emergency</div>
+                <div class="text-xs text-slate-400 font-mono">112</div>
+            </div>
+        </a>
+
+        <a href="#" onclick="switchTab('consults'); toggleCrisisDropdown()" class="flex items-center gap-3 p-3 rounded-xl bg-navy-900/80 border border-slate-700 hover:border-saffron-500/50 hover:bg-saffron-500/5 transition-colors" role="menuitem">
+            <div class="w-10 h-10 rounded-lg bg-saffron-500/20 text-saffron-400 flex items-center justify-center">
+                <i class="fa-solid fa-user-doctor text-base"></i>
+            </div>
+            <div>
+                <div class="font-semibold text-white text-sm">Unit Counsellor</div>
+                <div class="text-xs text-slate-400">Confidential</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Modals -->
+    <!-- Upload Medical Record Modal -->
+    <div id="medical-upload-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="upload-modal-title" class="font-bold text-white text-lg">Upload Medical Record</h3>
+                <button onclick="closeModal('medical-upload-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="medical-upload-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">Record Type</label>
+                    <select name="type" class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500" required>
+                        <option value="annual_evaluation">Annual Medical Evaluation</option>
+                        <option value="blood_work">Blood Work</option>
+                        <option value="lipid_profile">Lipid Profile</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">File</label>
+                    <input type="file" name="file" class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500" accept=".pdf,.jpg,.jpeg,.png" required>
+                    <p class="text-[11px] text-slate-500 mt-1">PDF, JPG, PNG (max 10MB)</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2" for="medical-test-date">Date of test</label>
+                    <input id="medical-test-date" type="date" name="testDate" required class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500">
+                </div>
+                <p class="text-[11px] leading-relaxed text-slate-500">Use synthetic reports only. An external AI provider processes uploads; Google’s free tier may use submissions to improve products and may involve human review. Extracted results are saved to your account database. AI output is not a diagnosis.</p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('medical-upload-modal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition-all">Cancel</button>
+                    <button id="medical-upload-submit" type="submit" class="px-4 py-2 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-white text-sm font-semibold transition-all">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="medical-processing-overlay" class="hidden fixed inset-0 z-[2000] flex items-center justify-center bg-navy-950/85 p-4 backdrop-blur-md" role="status" aria-live="polite" aria-label="Samarth.ai is processing the report">
+        <div class="glass-panel w-full max-w-md rounded-2xl border border-slate-700/80 p-8 text-center shadow-2xl">
+            <div class="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-4 border-slate-700"></div>
+                <div class="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-t-saffron-400 border-r-emerald-400 motion-reduce:animate-none"></div>
+                <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-saffron-500/15 text-saffron-300">
+                    <i class="fa-solid fa-file-waveform text-2xl" aria-hidden="true"></i>
+                </div>
+            </div>
+            <h3 class="text-xl font-bold text-white">Samarth.ai is processing your report</h3>
+            <p class="mt-2 text-sm text-slate-300">Extracting report details and preparing your summary.</p>
+            <div class="mx-auto mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-slate-700" aria-hidden="true">
+                <div class="h-full w-1/2 animate-pulse rounded-full bg-gradient-to-r from-saffron-400 to-emerald-400 motion-reduce:animate-none"></div>
+            </div>
+            <p class="mt-4 text-xs text-slate-400">Please keep this page open.</p>
+        </div>
+    </div>
+
+    <!-- Consult Booking Modal -->
+    <div id="consult-booking-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
+        <div class="modal-content max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="booking-modal-title" class="font-bold text-white text-lg">Book Consultation</h3>
+                <button onclick="closeModal('consult-booking-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="consult-booking-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">Doctor</label>
+                    <select name="doctorId" id="booking-doctor" class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500" required>
+                        <option value="">Select a doctor</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">Date</label>
+                        <input type="date" name="date" id="booking-date" class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">Time</label>
+                        <select name="time" id="booking-time" class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500" required>
+                            <option value="">Select a time</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">Mode</label>
+                    <div class="flex bg-navy-800 p-0.5 rounded-lg border border-slate-700 text-[11px] font-semibold">
+                        <button type="button" onclick="setConsultMode('video')" id="mode-video-btn" class="px-3 py-1.5 rounded-md bg-saffron-500 text-white transition-all">Video</button>
+                        <button type="button" onclick="setConsultMode('audio')" id="mode-audio-btn" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all">Audio</button>
+                        <button type="button" onclick="setConsultMode('in_person')" id="mode-inperson-btn" class="px-3 py-1.5 rounded-md text-slate-400 hover:text-white transition-all">In-Person</button>
+                    </div>
+                    <input type="hidden" name="mode" id="consult-mode" value="video">
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" name="anonymous" id="booking-anonymous" class="w-4 h-4 accent-saffron-500 border-slate-600 rounded bg-navy-800 focus:ring-2 focus:ring-saffron-500/20">
+                    <label for="booking-anonymous" class="text-xs text-slate-300">Anonymous consultation (doctor sees only anonymized ID)</label>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('consult-booking-modal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition-all">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-white text-sm font-semibold transition-all">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Crisis Screen Modal (PHQ-9 Item 9) -->
+    <div id="crisis-screen-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="crisis-screen-title">
+        <div class="modal-content max-w-md text-center">
+            <div class="w-16 h-16 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-circle-info text-3xl"></i>
+            </div>
+            <h2 id="crisis-screen-title" class="font-bold text-white text-lg mb-2">You matter. Help is here now.</h2>
+            <p class="text-slate-300 text-sm mb-6">Your response indicates you may be having difficult thoughts. You don't have to face this alone.</p>
+
+            <div class="flex flex-col gap-3">
+                <a href="tel:14416" class="px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-phone"></i>
+                    <span>Tele-MANAS 14416</span>
+                </a>
+                <a href="tel:112" class="px-4 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>Emergency 112</span>
+                </a>
+                <button onclick="switchTab('consults'); closeModal('crisis-screen-modal')" class="px-4 py-3 rounded-xl bg-saffron-500 hover:bg-saffron-600 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-user-doctor"></i>
+                    <span>Contact Unit Counsellor</span>
+                </button>
+                <button onclick="closeModal('crisis-screen-modal')" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition-all">I'm safe, go back</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-confirm-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+        <div class="modal-content max-w-md text-center">
+            <h3 id="delete-modal-title" class="font-bold text-white text-lg mb-2">Confirm Data Deletion</h3>
+            <p class="text-red-400 font-semibold text-sm mb-4">This will permanently delete ALL your data. This cannot be undone.</p>
+            <div class="text-left mb-4">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Type "DELETE" to confirm</label>
+                <input type="text" id="delete-confirm-input" class="w-full bg-navy-900 border border-slate-700 rounded-xl px-4 py-3 text-slate-100 focus:outline-none focus:border-saffron-500 text-sm" autocomplete="off">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('delete-confirm-modal')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition-all">Cancel</button>
+                <button onclick="confirmDeleteAllData()" id="delete-confirm-btn" class="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition-all" disabled>Delete Forever</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dev Bridge Specs Modal -->
+    <div id="dev-bridge-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dev-bridge-title">
+        <div class="modal-content max-w-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="dev-bridge-title" class="font-bold text-white text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-code text-saffron-500"></i>
+                    <span>Health Connect Payload Schema</span>
+                </h3>
+                <button onclick="closeModal('dev-bridge-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <pre class="bg-navy-950 p-4 rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto">{
+  "device_id": "SAMARTH-BAND-v4",
+  "user_id": "AMC-1103",
+  "telemetry": {
+    "heart_rate_bpm": 74,
+    "spo2_percent": 98,
+    "sleep_hours": 7.8,
+    "step_count": 8900
+  },
+  "timestamp": "2026-09-27T19:41:50Z"
+}</pre>
+            <div class="text-right mt-4">
+                <button onclick="closeModal('dev-bridge-modal')" class="px-4 py-2 rounded-lg bg-saffron-500 hover:bg-saffron-600 text-white text-sm font-semibold">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        const isLocalDevelopment = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+        if (isLocalDevelopment && 'serviceWorker' in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations
+                .filter(registration => [registration.active, registration.waiting, registration.installing]
+                    .some(worker => worker?.scriptURL.endsWith('/sw.js')))
+                .map(registration => registration.unregister()));
+            if ('caches' in window) {
+                const cacheNames = await caches.keys();
+                await Promise.all(cacheNames
+                    .filter(name => name.startsWith('samarth-ai-'))
+                    .map(name => caches.delete(name)));
+            }
+        }
+        await import('./js/profile.js');
+        await import('./js/main.js?v=20261228-assessment-schedules');
+    </script>
+</body>
+</html>

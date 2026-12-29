@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Samarth AI - Icon Generator</title>
+  <style>
+    body { font-family: system-ui; padding: 2rem; max-width: 800px; margin: 0 auto; }
+    .icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .icon-item { text-align: center; padding: 1rem; border: 1px solid #ddd; border-radius: 8px; }
+    .icon-item img { width: 80px; height: 80px; border-radius: 16px; }
+    .icon-item code { display: block; margin-top: 0.5rem; font-size: 0.8rem; color: #666; }
+    button { padding: 0.75rem 1.5rem; background: #F97316; color: white; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+    button:hover { background: #FB923C; }
+  </style>
+</head>
+<body>
+  <h1>Samarth AI - PWA Icon Generator</h1>
+  <p>Open this page in a browser, click "Generate All Icons" to create PNG files from the SVG source.</p>
+  <button onclick="generateAllIcons()">Generate All Icons</button>
+
+  <div class="icon-grid" id="icon-grid"></div>
+
+  <script>
+    const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+    const svgSource = `<svg width="{size}" height="{size}" viewBox="0 0 192 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="192" height="192" rx="32" fill="#0B132B"/>
+  <path d="M48 96L84 132L144 60" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+    const grid = document.getElementById('icon-grid');
+
+    sizes.forEach(size => {
+      const item = document.createElement('div');
+      item.className = 'icon-item';
+      item.innerHTML = `
+        <canvas id="canvas-${size}" width="${size}" height="${size}"></canvas>
+        <code>icon-${size}.png</code>
+      `;
+      grid.appendChild(item);
+    });
+
+    async function generateAllIcons() {
+      for (const size of sizes) {
+        await generateIcon(size);
+      }
+      alert('All icons generated! Right-click each to save as PNG.');
+    }
+
+    function generateIcon(size) {
+      return new Promise((resolve) => {
+        const canvas = document.getElementById(`canvas-${size}`);
+        const ctx = canvas.getContext('2d');
+
+        // Draw background
+        ctx.fillStyle = '#0B132B';
+        ctx.beginPath();
+        roundRect(ctx, 0, 0, size, size, size * 32 / 192);
+        ctx.fill();
+
+        // Draw checkmark
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = size * 12 / 192;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const scale = size / 192;
+        ctx.beginPath();
+        ctx.moveTo(48 * scale, 96 * scale);
+        ctx.lineTo(84 * scale, 132 * scale);
+        ctx.lineTo(144 * scale, 60 * scale);
+        ctx.stroke();
+
+        // Convert to data URL and show
+        const dataUrl = canvas.toDataURL('image/png');
+        const img = new Image();
+        img.src = dataUrl;
+        img.onload = () => {
+          canvas.parentElement.querySelector('canvas').replaceWith(img);
+          resolve();
+        };
+      });
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+    }
+  </script>
+</body>
+</html>
